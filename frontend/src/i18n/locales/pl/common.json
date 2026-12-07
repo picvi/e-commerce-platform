@@ -1,0 +1,11 @@
+{
+	"app": {
+		"title": "Katalog produktów"
+	},
+	"products": {
+		"title": "Produkty",
+		"add": "Dodaj produkt",
+		"new": "Nowy produkt",
+		"edit": "Edycja produktu"
+	}
+}
