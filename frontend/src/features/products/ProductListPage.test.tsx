@@ -40,15 +40,33 @@ function jsonResponse(body: unknown) {
 	return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
 }
 
+const attributes = [
+	{
+		id: 1,
+		code: 'publisher',
+		name: 'Wydawnictwo',
+		type: 'DICTIONARY',
+		required: true,
+		multiple: false,
+		ownerCategoryId: 1,
+	},
+]
+
+const dictionary = [
+	{ id: 7, label: 'Znak' },
+	{ id: 8, label: 'Wydawnictwo Literackie' },
+]
+
 function mockApi(products: unknown[]) {
 	return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-		const url = String(input)
-		const body = url.startsWith('/api/categories')
-			? categories
-			: { items: products, total: products.length, page: 1, size: 20 }
-		return new Response(JSON.stringify(body), {
-			headers: { 'Content-Type': 'application/json' },
-		})
+		const url = new URL(String(input), 'http://localhost')
+		if (url.pathname.startsWith('/api/categories')) return jsonResponse(categories)
+		if (url.pathname.endsWith('/dictionary')) {
+			const valueId = url.searchParams.get('valueId')
+			return jsonResponse(dictionary.filter((v) => !valueId || v.id === Number(valueId)))
+		}
+		if (url.pathname.startsWith('/api/attributes')) return jsonResponse(attributes)
+		return jsonResponse({ items: products, total: products.length, page: 1, size: 20 })
 	})
 }
 
@@ -136,5 +154,42 @@ describe('ProductListPage', () => {
 
 		const table = await screen.findByRole('table')
 		expect(await within(table).findByText('Wiedźmin')).toBeInTheDocument()
+	})
+
+	it('filters by a dictionary value and clears it with the other filters', async () => {
+		const user = userEvent.setup()
+		const fetchMock = mockApi([product])
+
+		renderWithProviders(<ProductListPage />, '/products')
+		await within(await screen.findByRole('table')).findByText('Wiedźmin')
+
+		// the value select appears only after an attribute is chosen
+		expect(screen.queryByText('Wartość')).not.toBeInTheDocument()
+		await user.click(screen.getAllByLabelText('Atrybut')[0])
+		await user.click(await screen.findByRole('option', { name: 'Wydawnictwo' }))
+		await user.click(screen.getAllByLabelText('Wartość')[0])
+		await user.click(await screen.findByRole('option', { name: 'Znak' }))
+
+		await waitFor(() => {
+			const params = lastProductsParams(fetchMock)
+			expect(params.get('attributeId')).toBe('1')
+			expect(params.get('valueId')).toBe('7')
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Wyczyść filtry' }))
+		await waitFor(() => {
+			const params = lastProductsParams(fetchMock)
+			expect(params.get('attributeId')).toBeNull()
+			expect(params.get('valueId')).toBeNull()
+		})
+	})
+
+	it('shows the label of a dictionary value that comes from the URL', async () => {
+		mockApi([product])
+
+		renderWithProviders(<ProductListPage />, '/products?attributeId=1&valueId=7')
+
+		expect(await screen.findByDisplayValue('Wydawnictwo')).toBeInTheDocument()
+		expect(await screen.findByDisplayValue('Znak')).toBeInTheDocument()
 	})
 })

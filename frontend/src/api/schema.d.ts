@@ -25,6 +25,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories/{id}/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attributes of a category, including inherited ones
+         * @description The product form is built from this list. Required attributes come first.
+         */
+        get: operations["listCategoryAttributes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List attributes
+         * @description Used for the list filter, which only offers dictionary attributes.
+         */
+        get: operations["listAttributes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attributes/{id}/dictionary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the dictionary of an attribute
+         * @description The dictionary can have about 50 000 values, so it is always searched on the server.
+         *     With `valueId` it returns only that value, which lets the frontend show the label of a value from the URL.
+         */
+        get: operations["searchDictionary"];
+        put?: never;
+        /**
+         * Add a value to the dictionary
+         * @description If the value already exists (ignoring case and extra whitespace), the existing one is returned.
+         */
+        post: operations["addDictionaryValue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products": {
         parameters: {
             query?: never;
@@ -51,6 +116,32 @@ export interface components {
     schemas: {
         /** @enum {string} */
         Status: "DRAFT" | "ACTIVE";
+        /** @enum {string} */
+        AttributeType: "TEXT" | "NUMBER" | "BOOLEAN" | "DICTIONARY";
+        Attribute: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            name: string;
+            type: components["schemas"]["AttributeType"];
+            required: boolean;
+            multiple: boolean;
+            /**
+             * Format: int64
+             * @description The category that owns the attribute. Subcategories inherit it.
+             */
+            ownerCategoryId: number;
+        };
+        DictionaryValue: {
+            /** Format: int64 */
+            id: number;
+            label: string;
+        };
+        ApiError: {
+            /** @enum {string} */
+            code: "NOT_FOUND" | "VALIDATION_FAILED";
+            message: string;
+        };
         Category: {
             /** Format: int64 */
             id: number;
@@ -84,8 +175,29 @@ export interface components {
             size: number;
         };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description `VALIDATION_FAILED`: the body is malformed, e.g. a blank label. */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Category or attribute not found */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+    };
+    parameters: {
+        Id: number;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -110,6 +222,118 @@ export interface operations {
                     "application/json": components["schemas"]["Category"][];
                 };
             };
+        };
+    };
+    listCategoryAttributes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Own and inherited attributes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attribute"][];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAttributes: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["AttributeType"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attributes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attribute"][];
+                };
+            };
+        };
+    };
+    searchDictionary: {
+        parameters: {
+            query?: {
+                /** @description Part of the label, case-insensitive */
+                q?: string;
+                valueId?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching values */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryValue"][];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addDictionaryValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Already existed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryValue"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryValue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
         };
     };
     listProducts: {

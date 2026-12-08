@@ -9,7 +9,7 @@ import '../i18n'
 export function renderWithProviders(ui: ReactElement, route = '/') {
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 	return render(
-		<MantineProvider>
+		<MantineProvider env="test">
 			<QueryClientProvider client={queryClient}>
 				<MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
 			</QueryClientProvider>

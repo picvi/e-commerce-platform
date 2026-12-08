@@ -24,6 +24,12 @@
 			"search": "Szukaj po nazwie lub EAN",
 			"category": "Kategoria",
 			"categoryNothing": "Nie znaleziono kategorii",
+			"attribute": "Atrybut",
+			"attributeNothing": "Nie znaleziono atrybutu",
+			"value": "Wartość",
+			"valuePlaceholder": "Zacznij pisać, aby szukać",
+			"valueSearching": "Szukam…",
+			"valueNothing": "Nie znaleziono wartości",
 			"reset": "Wyczyść filtry"
 		},
 		"total": "Liczba produktów: {{total}}",

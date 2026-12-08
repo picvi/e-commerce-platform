@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Category } from '../../api/categories.ts'
 import type { ListUrlState } from '../../hooks/useListUrlState.ts'
 import { CategoryFilter } from './CategoryFilter.tsx'
+import { DictionaryFilter } from './DictionaryFilter.tsx'
 
 interface ProductListFiltersProps {
 	state: ListUrlState
@@ -37,7 +38,7 @@ export function ProductListFilters({
 		}
 	}, [state.q])
 
-	const hasFilters = state.q !== '' || state.status || state.categoryId
+	const hasFilters = state.q !== '' || state.status || state.categoryId || state.attributeId
 
 	return (
 		<Group align="flex-end" wrap="wrap">
@@ -54,6 +55,11 @@ export function ProductListFilters({
 				roots={categoryRoots}
 				chain={categoryChain}
 				onChange={(categoryId) => onChange({ categoryId })}
+			/>
+			<DictionaryFilter
+				attributeId={state.attributeId}
+				valueId={state.valueId}
+				onChange={onChange}
 			/>
 			<SegmentedControl
 				value={state.status ?? 'ALL'}
@@ -73,7 +79,13 @@ export function ProductListFilters({
 					variant="subtle"
 					onClick={() => {
 						sendSearch.cancel()
-						onChange({ q: '', status: undefined, categoryId: undefined })
+						onChange({
+							q: '',
+							status: undefined,
+							categoryId: undefined,
+							attributeId: undefined,
+							valueId: undefined,
+						})
 					}}
 				>
 					{t('products.filters.reset')}
