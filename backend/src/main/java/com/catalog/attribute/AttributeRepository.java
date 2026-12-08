@@ -35,6 +35,15 @@ public class AttributeRepository {
 			.single();
 	}
 
+	/** True when `valueId` is a value of the dictionary of this attribute. */
+	public boolean dictionaryValueExists(long attributeId, long valueId) {
+		return jdbc.sql("select exists (select 1 from dictionary_value where id = :valueId and attribute_id = :attributeId)")
+			.param("valueId", valueId)
+			.param("attributeId", attributeId)
+			.query(Boolean.class)
+			.single();
+	}
+
 	/** Attributes of a category and of all its ancestors: required first, then by name. */
 	public List<Attribute> findByCategory(long categoryId) {
 		return jdbc.sql("""
