@@ -1,0 +1,123 @@
+import { Anchor, Badge, Center, Group, Table, Text, UnstyledButton } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+
+import type { components } from '../../api/schema'
+import { IconChevronDown, IconChevronUp, IconSelector } from '@tabler/icons-react'
+
+type ProductListItem = components['schemas']['ProductListItem']
+
+const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'short' })
+
+interface ProductsTableProps {
+	items: ProductListItem[]
+	pathOf: (categoryId: number) => string
+	sort: string
+	onSortChange: (sort: string) => void
+}
+
+interface ThProps {
+	label: string
+	sorted: boolean
+	reversed: boolean
+	onSort: () => void
+}
+
+export function ProductsTable({ items, pathOf, sort, onSortChange }: ProductsTableProps) {
+	const { t } = useTranslation()
+
+	const [sortField, sortDirection] = sort.split(':')
+
+	function Th({ label, sorted, reversed, onSort }: ThProps) {
+		const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector
+
+		return (
+			<Table.Th aria-sort={sorted ? (reversed ? 'descending' : 'ascending') : undefined}>
+				<UnstyledButton onClick={onSort} w="100%">
+					<Group justify="space-between" wrap="nowrap">
+						<Text fw={500} fz="sm">
+							{label}
+						</Text>
+						<Center>
+							<Icon size={16} stroke={1.5} />
+						</Center>
+					</Group>
+				</UnstyledButton>
+			</Table.Th>
+		)
+	}
+	const FIRST_DIRECTION = { name: 'asc', updatedAt: 'desc' } as const
+	type SortField = keyof typeof FIRST_DIRECTION
+
+	function sortableTh(field: SortField, label: string) {
+		return (
+			<Th
+				label={label}
+				sorted={sortField === field}
+				reversed={sortDirection === 'desc'}
+				onSort={() => {
+					const direction =
+						sortField === field
+							? sortDirection === 'asc'
+								? 'desc'
+								: 'asc'
+							: FIRST_DIRECTION[field]
+					onSortChange(`${field}:${direction}`)
+				}}
+			></Th>
+		)
+	}
+
+	return (
+		<Table.ScrollContainer minWidth={900}>
+			<Table stickyHeader highlightOnHover verticalSpacing="xs">
+				<Table.Thead>
+					<Table.Tr>
+						{sortableTh('name', t('products.columns.name'))}
+						<Table.Th>{t('products.columns.ean')}</Table.Th>
+						<Table.Th>{t('products.columns.category')}</Table.Th>
+						<Table.Th>{t('products.columns.status')}</Table.Th>
+						<Table.Th>{t('products.columns.completeness')}</Table.Th>
+						{sortableTh('updatedAt', t('products.columns.updatedAt'))}
+					</Table.Tr>
+				</Table.Thead>
+				<Table.Tbody>
+					{items.map((p) => (
+						<Table.Tr key={p.id}>
+							<Table.Td>
+								<Anchor component={Link} to={`/products/${p.id}`}>
+									{p.name}
+								</Anchor>
+							</Table.Td>
+							<Table.Td>{p.ean}</Table.Td>
+							<Table.Td>
+								<Text size="sm" c="dimmed">
+									{pathOf(p.categoryId)}
+								</Text>
+							</Table.Td>
+							<Table.Td>
+								<Badge
+									color={p.status === 'ACTIVE' ? 'green' : 'gray'}
+									variant="light"
+								>
+									{t(`products.status.${p.status}`)}
+								</Badge>
+							</Table.Td>
+							<Table.Td>
+								<Text
+									size="sm"
+									c={p.requiredFilled < p.requiredTotal ? 'orange' : undefined}
+								>
+									{p.requiredTotal === 0
+										? '—'
+										: `${p.requiredFilled} / ${p.requiredTotal}`}
+								</Text>
+							</Table.Td>
+							<Table.Td>{dateFormat.format(new Date(p.updatedAt))}</Table.Td>
+						</Table.Tr>
+					))}
+				</Table.Tbody>
+			</Table>
+		</Table.ScrollContainer>
+	)
+}

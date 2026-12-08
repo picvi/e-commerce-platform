@@ -1,16 +1,28 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import type { components } from '../api/schema'
+
+type Status = components['schemas']['Status']
+
 export interface ListUrlState {
 	page: number
 	size: number
 	sort: string
 	q: string
+	status?: Status
+	categoryId?: number
+	attributeId?: number
+	valueId?: number
 }
 
-const DEFAULTS: ListUrlState = { page: 1, size: 20, sort: 'name,asc', q: '' }
+const numberParam = (value: string | null) => (value ? Number(value) || undefined : undefined)
+const statusParam = (value: string | null): Status | undefined =>
+	value === 'DRAFT' || value === 'ACTIVE' ? value : undefined
 
-/** List state (page, size, sort, search) lives in the URL, so reload and shared links work. */
+const DEFAULTS: ListUrlState = { page: 1, size: 20, sort: 'name:asc', q: '' }
+
+/** List state (page, size, sort, search, filters) lives in the URL, so reload and shared links work. */
 export function useListUrlState() {
 	const [params, setParams] = useSearchParams()
 
@@ -19,6 +31,10 @@ export function useListUrlState() {
 		size: Number(params.get('size')) || DEFAULTS.size,
 		sort: params.get('sort') ?? DEFAULTS.sort,
 		q: params.get('q') ?? DEFAULTS.q,
+		status: statusParam(params.get('status')),
+		categoryId: numberParam(params.get('categoryId')),
+		attributeId: numberParam(params.get('attributeId')),
+		valueId: numberParam(params.get('valueId')),
 	}
 
 	const update = useCallback(

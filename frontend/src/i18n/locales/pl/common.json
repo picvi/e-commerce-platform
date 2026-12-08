@@ -6,6 +6,30 @@
 		"title": "Produkty",
 		"add": "Dodaj produkt",
 		"new": "Nowy produkt",
-		"edit": "Edycja produktu"
+		"edit": "Edycja produktu",
+		"columns": {
+			"name": "Nazwa",
+			"ean": "EAN",
+			"category": "Kategoria",
+			"status": "Status",
+			"completeness": "Wymagane pola",
+			"updatedAt": "Zmieniono"
+		},
+		"status": {
+			"ALL": "Wszystkie",
+			"ACTIVE": "Aktywny",
+			"DRAFT": "Szkic"
+		},
+		"filters": {
+			"search": "Szukaj po nazwie lub EAN",
+			"category": "Kategoria",
+			"categoryNothing": "Nie znaleziono kategorii",
+			"reset": "Wyczyść filtry"
+		},
+		"total": "Liczba produktów: {{total}}",
+		"empty": "Brak produktów",
+		"emptyHint": "Zmień lub wyczyść filtry.",
+		"error": "Nie udało się pobrać produktów",
+		"retry": "Spróbuj ponownie"
 	}
 }
