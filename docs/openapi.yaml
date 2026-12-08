@@ -12,6 +12,7 @@ servers:
 
 tags:
   - name: Categories
+  - name: Attributes
   - name: Products
 
 paths:
@@ -32,6 +33,122 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Category'
+
+  /categories/{id}/attributes:
+    get:
+      tags: [Categories]
+      summary: Attributes of a category, including inherited ones
+      description: The product form is built from this list. Required attributes come first.
+      operationId: listCategoryAttributes
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Own and inherited attributes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attribute'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /attributes:
+    get:
+      tags: [Attributes]
+      summary: List attributes
+      description: Used for the list filter, which only offers dictionary attributes.
+      operationId: listAttributes
+      parameters:
+        - name: type
+          in: query
+          schema:
+            $ref: '#/components/schemas/AttributeType'
+      responses:
+        '200':
+          description: Attributes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attribute'
+
+  /attributes/{id}/dictionary:
+    get:
+      tags: [Attributes]
+      summary: Search the dictionary of an attribute
+      description: |
+        The dictionary can have about 50 000 values, so it is always searched on the server.
+        With `valueId` it returns only that value, which lets the frontend show the label of a value from the URL.
+      operationId: searchDictionary
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: q
+          in: query
+          description: Part of the label, case-insensitive
+          schema:
+            type: string
+        - name: valueId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Matching values
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DictionaryValue'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Attributes]
+      summary: Add a value to the dictionary
+      description: |
+        If the value already exists (ignoring case and extra whitespace), the existing one is returned.
+      operationId: addDictionaryValue
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label]
+              properties:
+                label:
+                  type: string
+                  minLength: 1
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictionaryValue'
+        '200':
+          description: Already existed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictionaryValue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /products:
     get:
@@ -96,10 +213,80 @@ paths:
                 $ref: '#/components/schemas/ProductPage'
 
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  responses:
+    BadRequest:
+      description: |
+        `VALIDATION_FAILED`: the body is malformed, e.g. a blank label.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Category or attribute not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
   schemas:
     Status:
       type: string
       enum: [DRAFT, ACTIVE]
+
+    AttributeType:
+      type: string
+      enum: [TEXT, NUMBER, BOOLEAN, DICTIONARY]
+
+    Attribute:
+      type: object
+      required: [id, code, name, type, required, multiple, ownerCategoryId]
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/AttributeType'
+        required:
+          type: boolean
+        multiple:
+          type: boolean
+        ownerCategoryId:
+          type: integer
+          format: int64
+          description: The category that owns the attribute. Subcategories inherit it.
+
+    DictionaryValue:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: integer
+          format: int64
+        label:
+          type: string
+
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [NOT_FOUND, VALIDATION_FAILED]
+        message:
+          type: string
 
     Category:
       type: object
