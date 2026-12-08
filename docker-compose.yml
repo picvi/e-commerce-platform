@@ -22,7 +22,7 @@ services:
         condition: service_healthy
     environment:
       # Inside the compose network the database listens on 5432, whatever POSTGRES_PORT is.
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-catalog}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-catalog}?reWriteBatchedInserts=true
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-catalog}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-catalog}
     ports:

@@ -6,6 +6,6 @@ spring:
   application:
     name: catalog-backend
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:catalog}
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:catalog}?reWriteBatchedInserts=true
     username: ${POSTGRES_USER:catalog}
     password: ${POSTGRES_PASSWORD:catalog}

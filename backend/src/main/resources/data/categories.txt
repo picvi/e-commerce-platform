@@ -1,0 +1,139 @@
+Książki
+  Literatura piękna
+    Powieść obyczajowa
+    Kryminał, sensacja, thriller
+    Fantastyka i science fiction
+    Fantasy
+    Horror
+    Romans
+    Literatura młodzieżowa
+    Poezja
+    Dramat
+    Klasyka
+  Literatura faktu
+    Biografie i autobiografie
+    Reportaż
+    Historia
+    Polityka i społeczeństwo
+  Książki dla dzieci
+    Bajki i baśnie
+    Książeczki edukacyjne
+    Kolorowanki
+    Lektury szkolne
+    Encyklopedie dla dzieci
+  Poradniki
+    Zdrowie i dieta
+    Psychologia
+    Rozwój osobisty
+    Dom i ogród
+  Nauka języków
+    Język angielski
+    Język niemiecki
+    Język hiszpański
+  Komiksy i manga
+    Manga
+    Komiksy superbohaterskie
+  Kuchnia
+    Kuchnia polska
+    Desery i wypieki
+Muzyka
+  Płyty CD
+    Pop
+    Rock
+    Jazz
+    Hip-hop
+    Muzyka klasyczna
+    Muzyka filmowa
+  Płyty winylowe
+    Rock
+    Pop
+    Jazz
+    Muzyka polska
+  Instrumenty
+    Gitary
+    Keyboardy
+    Ukulele
+Filmy
+  Filmy DVD
+    Akcja
+    Komedia
+    Dramat
+    Animacje
+    Familijne
+  Blu-ray i 4K
+    Filmy fabularne
+    Seriale
+Gry
+  Gry konsolowe
+    PlayStation 5
+    PlayStation 4
+    Xbox
+    Nintendo Switch
+  Gry PC
+    Strategie
+    Symulatory
+  Gry planszowe
+    Rodzinne
+    Strategiczne
+    Karciane
+    Logiczne
+  Akcesoria dla graczy
+    Kontrolery
+    Słuchawki gamingowe
+    Fotele gamingowe
+Zabawki
+  Klocki
+    LEGO
+    Klocki konstrukcyjne
+  Lalki i akcesoria
+  Puzzle i gry edukacyjne
+    Puzzle
+    Gry edukacyjne
+  Pojazdy i RC
+  Pluszaki
+Papiernicze i biurowe
+  Notatniki i zeszyty
+  Artykuły szkolne
+    Plecaki
+    Piórniki
+    Zeszyty
+  Artykuły piśmiennicze
+    Długopisy
+    Pióra
+    Kredki
+  Kalendarze i planery
+  Plastyka
+Elektronika
+  Audio
+    Słuchawki
+    Głośniki Bluetooth
+    Radia
+  Telefony i akcesoria
+    Etui
+    Ładowarki
+    Powerbanki
+  Komputery
+    Laptopy
+    Tablety
+    Akcesoria komputerowe
+  Czytniki e-booków
+  Smartwatche i opaski
+Dom i ogród
+  Dekoracje
+    Świece
+    Ramki na zdjęcia
+    Poduszki
+  Kuchnia i jadalnia
+    Kubki i szklanki
+    Naczynia
+  Oświetlenie
+  Ogród
+Sport i turystyka
+  Fitness
+  Rowery i hulajnogi
+  Turystyka
+Moda i dodatki
+  Torby i plecaki
+  Zegarki
+  Biżuteria
+  Okulary
