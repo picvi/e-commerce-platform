@@ -35,6 +35,13 @@ public class AttributeRepository {
 			.single();
 	}
 
+	public Optional<Attribute> findById(long attributeId) {
+		return jdbc.sql("select " + ATTRIBUTE_COLUMNS + " from attribute a where a.id = :id")
+			.param("id", attributeId)
+			.query(Attribute.class)
+			.optional();
+	}
+
 	/** True when `valueId` is a value of the dictionary of this attribute. */
 	public boolean dictionaryValueExists(long attributeId, long valueId) {
 		return jdbc.sql("select exists (select 1 from dictionary_value where id = :valueId and attribute_id = :attributeId)")

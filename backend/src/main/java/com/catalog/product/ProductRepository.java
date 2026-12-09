@@ -30,7 +30,10 @@ public class ProductRepository {
 
 	private final JdbcClient jdbc;
 
-	Page<ProductListItem> findPage(ProductListFilter f) {
+	/** The filter as SQL: an optional `with` part, a `where` part (empty or starting with " where ") and its parameters. */
+	private record Matching(String cte, String where, Map<String, Object> params) {}
+
+	private Matching matching(ProductListFilter f, List<Long> excludedIds) {
 		String cte = "";
 		List<String> where = new ArrayList<>();
 		Map<String, Object> params = new HashMap<>();
@@ -66,7 +69,29 @@ public class ProductRepository {
 			params.put("valueId", f.valueId());
 		}
 
+		if (f.bulkOperationId() != null) {
+			String reason = f.issueReason() == null ? "" : " and i.reason = :issueReason";
+			where.add("exists (select 1 from bulk_operation_issue i"
+				+ " where i.operation_id = :bulkOperationId and i.product_id = p.id" + reason + ")");
+			params.put("bulkOperationId", f.bulkOperationId());
+			if (f.issueReason() != null) params.put("issueReason", f.issueReason().name());
+		}
+
+		if (!excludedIds.isEmpty()) {
+			where.add("p.id not in (:excludedIds)");
+			params.put("excludedIds", excludedIds);
+		}
+
 		String whereSql = where.isEmpty() ? "" : " where " + String.join(" and ", where);
+		return new Matching(cte, whereSql, params);
+	}
+
+
+	Page<ProductListItem> findPage(ProductListFilter f) {
+		Matching m = matching(f, List.of());
+		String cte = m.cte();
+		String whereSql = m.where();
+		Map<String, Object> params = m.params();
 
 		long total = jdbc.sql((cte + "select count(*) from product p" + whereSql))
 			.params(params)
@@ -97,6 +122,27 @@ public class ProductRepository {
 
 	}
 
+
+	public long countMatching(ProductListFilter f, List<Long> excludedIds) {
+		Matching m = matching(f, excludedIds);
+		return jdbc.sql(m.cte() + "select count(*) from product p" + m.where())
+			.params(m.params())
+			.query(Long.class)
+			.single();
+	}
+
+	/** Ids of the products that match the filter, in id order, starting after `afterId`. */
+	public List<Long> idsMatching(ProductListFilter f, List<Long> excludedIds, long afterId, int limit) {
+		Matching m = matching(f, excludedIds);
+		String where = m.where().isEmpty() ? " where p.id > :afterId" : m.where() + " and p.id > :afterId";
+		Map<String, Object> params = new HashMap<>(m.params());
+		params.put("afterId", afterId);
+		params.put("limit", limit);
+		return jdbc.sql(m.cte() + "select p.id from product p" + where + " order by p.id limit :limit")
+			.params(params)
+			.query(Long.class)
+			.list();
+	}
 
 	/**
 	 * Fills requiredFilled / requiredTotal, only for the products of the current page.

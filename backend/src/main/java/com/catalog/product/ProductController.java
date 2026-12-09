@@ -1,5 +1,6 @@
 package com.catalog.product;
 
+import com.catalog.common.IssueReason;
 import com.catalog.common.ApiException;
 import com.catalog.common.Page;
 import lombok.RequiredArgsConstructor;
@@ -30,11 +31,13 @@ public class ProductController {
 		@RequestParam(required = false) ProductStatus status,
 		@RequestParam(required = false) Long attributeId,
 		@RequestParam(required = false) Long valueId,
+		@RequestParam(required = false) Long bulkOperationId,
+		@RequestParam(required = false) IssueReason issueReason,
 		@RequestParam(defaultValue = "name:asc") String sort,
 		@RequestParam(defaultValue = "1") int page,
 		@RequestParam(defaultValue = "20") int size) {
 
-		ProductListFilter filter = new ProductListFilter(q, categoryId, status, attributeId, valueId, sort, Math.max(page, 1), Math.clamp(size, 1, MAX_PAGE_SIZE));
+		ProductListFilter filter = new ProductListFilter(q, categoryId, status, attributeId, valueId, bulkOperationId, issueReason, sort, Math.max(page, 1), Math.clamp(size, 1, MAX_PAGE_SIZE));
 
 		return productRepository.findPage(filter);
 	}

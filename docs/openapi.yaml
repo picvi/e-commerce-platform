@@ -14,6 +14,7 @@ tags:
   - name: Categories
   - name: Attributes
   - name: Products
+  - name: Bulk operations
 
 paths:
   /categories:
@@ -183,6 +184,17 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: bulkOperationId
+          in: query
+          description: Only products that were skipped in this bulk operation.
+          schema:
+            type: integer
+            format: int64
+        - name: issueReason
+          in: query
+          description: Used together with `bulkOperationId`; narrows to one skip reason.
+          schema:
+            $ref: '#/components/schemas/IssueReason'
         - name: sort
           in: query
           description: Unknown values fall back to the default.
@@ -286,6 +298,84 @@ paths:
         '422':
           $ref: '#/components/responses/Unprocessable'
 
+  /bulk-operations:
+    post:
+      tags: [Bulk operations]
+      summary: Start a bulk operation
+      description: |
+        Runs in the background. It only changes the values of one attribute and never the status of a product.
+        Every changed product gets a new `version` and `updatedAt`, so an open form gets a 409 when saved.
+      operationId: startBulkOperation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkOperationRequest'
+      responses:
+        '202':
+          description: Accepted, poll the status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id:
+                    type: integer
+                    format: int64
+
+  /bulk-operations/{id}:
+    get:
+      tags: [Bulk operations]
+      summary: Progress and result of a bulk operation
+      operationId: getBulkOperation
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Current status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkOperationStatus'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /bulk-operations/{id}/issues:
+    get:
+      tags: [Bulk operations]
+      summary: Products that were skipped
+      operationId: listBulkOperationIssues
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: reason
+          in: query
+          schema:
+            $ref: '#/components/schemas/IssueReason'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: One page of skipped products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkOperationIssuePage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   parameters:
     Id:
@@ -367,6 +457,144 @@ components:
           format: int64
         label:
           type: string
+
+    ListFilter:
+      type: object
+      description: The filters of GET /products that a bulk operation can select by.
+      properties:
+        q:
+          type: string
+        categoryId:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/Status'
+        attributeId:
+          type: integer
+          format: int64
+        valueId:
+          type: integer
+          format: int64
+
+    BulkOperationRequest:
+      type: object
+      required: [target, attributeId, values]
+      properties:
+        target:
+          oneOf:
+            - $ref: '#/components/schemas/BulkTargetIds'
+            - $ref: '#/components/schemas/BulkTargetFilter'
+          discriminator:
+            propertyName: mode
+            mapping:
+              IDS: '#/components/schemas/BulkTargetIds'
+              FILTER: '#/components/schemas/BulkTargetFilter'
+        attributeId:
+          type: integer
+          format: int64
+        values:
+          type: array
+          description: An empty array clears the value.
+          items:
+            $ref: '#/components/schemas/AttributeValue'
+
+    BulkTargetIds:
+      type: object
+      required: [mode, ids]
+      properties:
+        mode:
+          type: string
+          const: IDS
+        ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+
+    BulkTargetFilter:
+      type: object
+      required: [mode, filter]
+      properties:
+        mode:
+          type: string
+          const: FILTER
+        filter:
+          $ref: '#/components/schemas/ListFilter'
+        excludeIds:
+          type: array
+          description: Products left out of the operation.
+          items:
+            type: integer
+            format: int64
+
+    IssueReason:
+      type: string
+      enum:
+        - ATTRIBUTE_NOT_APPLICABLE   # the category of the product has no such attribute
+        - REQUIRED_ATTRIBUTE_MISSING # a required value of an ACTIVE product cannot be cleared
+        - INVALID_VALUE              # the value does not fit the attribute type
+        - FAILED                     # unexpected error
+
+    BulkOperationStatus:
+      type: object
+      required: [id, state, total, processed, updated, skipped, skippedByReason]
+      properties:
+        id:
+          type: integer
+          format: int64
+        state:
+          type: string
+          enum: [QUEUED, RUNNING, DONE, FAILED]
+        total:
+          type: integer
+          format: int64
+        processed:
+          type: integer
+          format: int64
+        updated:
+          type: integer
+          format: int64
+        skipped:
+          type: integer
+          format: int64
+        skippedByReason:
+          type: object
+          description: Number of skipped products per reason. Reasons with no skipped products are left out.
+          additionalProperties:
+            type: integer
+            format: int64
+          propertyNames:
+            $ref: '#/components/schemas/IssueReason'
+
+    BulkOperationIssue:
+      type: object
+      required: [productId, productName, ean, reason]
+      properties:
+        productId:
+          type: integer
+          format: int64
+        productName:
+          type: string
+        ean:
+          type: string
+        reason:
+          $ref: '#/components/schemas/IssueReason'
+
+    BulkOperationIssuePage:
+      type: object
+      required: [items, total, page, size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkOperationIssue'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        size:
+          type: integer
 
     ApiError:
       type: object

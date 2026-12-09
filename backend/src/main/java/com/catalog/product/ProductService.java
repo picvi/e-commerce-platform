@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -136,7 +135,7 @@ public class ProductService {
 
 			List<ValueRow> attributeRows = new ArrayList<>();
 			for (int position = 0; position < list.size(); position++) {
-				ValueRow row = toRow(attribute, list.get(position), position);
+				ValueRow row = ValueRow.of(attribute, list.get(position), position, attributeRepository);
 				if (row == null) break;
 				attributeRows.add(row);
 			}
@@ -168,23 +167,6 @@ public class ProductService {
 		return rows;
 	}
 
-	/** The row for one value, or null when the value does not fit the attribute. */
-	private ValueRow toRow(Attribute attribute, Object value, int position) {
-		long id = attribute.id();
-		return switch (attribute.type()) {
-			case TEXT -> value instanceof String text && !text.isBlank()
-				? new ValueRow(id, position, text.trim(), null, null, null) : null;
-			case NUMBER -> value instanceof Number number
-				? new ValueRow(id, position, null, new BigDecimal(number.toString()), null, null) : null;
-			case BOOLEAN -> value instanceof Boolean bool
-				? new ValueRow(id, position, null, null, bool, null) : null;
-			case DICTIONARY -> value instanceof Map<?, ?> map
-				&& map.get("id") instanceof Number valueId
-				&& attributeRepository.dictionaryValueExists(id, valueId.longValue())
-				? new ValueRow(id, position, null, null, null, valueId.longValue()) : null;
-		};
-	}
-
 	private void insertValues(long productId, List<ValueRow> rows) {
 		for (ValueRow row : rows) {
 			jdbc.sql("""
@@ -205,8 +187,4 @@ public class ProductService {
 	private static ApiException eanTaken() {
 		return ApiException.conflict("EAN_TAKEN", "Another product already has this EAN");
 	}
-
-	/** One row of product_value; exactly one of the four value fields is filled. */
-	private record ValueRow(long attributeId, int position, String text, BigDecimal number, Boolean bool,
-							Long dictionaryValueId) {}
 }
