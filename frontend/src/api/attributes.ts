@@ -25,3 +25,16 @@ export function searchDictionary(attributeId: number, search: DictionarySearch =
 	}
 	return apiFetch<DictionaryValue[]>(`/attributes/${attributeId}/dictionary?${params}`)
 }
+
+/** Attributes of a category, including the ones it inherits from its ancestors. */
+export function listCategoryAttributes(categoryId: number) {
+	return apiFetch<Attribute[]>(`/categories/${categoryId}/attributes`)
+}
+
+/** Adds a value to a dictionary, or returns the existing one when an equal value is already there. */
+export function addDictionaryValue(attributeId: number, label: string) {
+	return apiFetch<DictionaryValue>(`/attributes/${attributeId}/dictionary`, {
+		method: 'POST',
+		body: JSON.stringify({ label }),
+	})
+}

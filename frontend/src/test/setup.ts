@@ -19,6 +19,10 @@ window.matchMedia =
 		dispatchEvent: () => false,
 	}))
 
+// Mantine scrolls the active option into view; jsdom has no such method.
+window.HTMLElement.prototype.scrollIntoView =
+	window.HTMLElement.prototype.scrollIntoView || (() => {})
+
 class ResizeObserverMock {
 	observe() {}
 	unobserve() {}

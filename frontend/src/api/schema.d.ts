@@ -103,6 +103,34 @@ export interface paths {
          */
         get: operations["listProducts"];
         put?: never;
+        /**
+         * Create a product
+         * @description An ACTIVE product with missing required attributes is rejected with 422.
+         *     Values of attributes that do not belong to the category are rejected with 422 too.
+         */
+        post: operations["createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One product with all its values */
+        get: operations["getProduct"];
+        /**
+         * Save a product
+         * @description The body carries the `version` the form was loaded with. A stale version is rejected with 409.
+         *     An ACTIVE product with missing required attributes is rejected with 422.
+         *     The values replace the stored ones, so values that are not sent are removed.
+         */
+        put: operations["updateProduct"];
         post?: never;
         delete?: never;
         options?: never;
@@ -139,8 +167,15 @@ export interface components {
         };
         ApiError: {
             /** @enum {string} */
-            code: "NOT_FOUND" | "VALIDATION_FAILED";
+            code: "NOT_FOUND" | "VALIDATION_FAILED" | "VERSION_CONFLICT" | "EAN_TAKEN" | "REQUIRED_ATTRIBUTES_MISSING" | "INVALID_VALUE";
             message: string;
+            /** @description Which attributes are wrong, for REQUIRED_ATTRIBUTES_MISSING and INVALID_VALUE. */
+            fieldErrors?: {
+                /** Format: int64 */
+                attributeId: number;
+                /** @enum {string} */
+                code: "REQUIRED" | "INVALID" | "NOT_IN_CATEGORY";
+            }[];
         };
         Category: {
             /** Format: int64 */
@@ -153,6 +188,41 @@ export interface components {
             name: string;
             /** @description Subcategories. Empty for a leaf. */
             children: components["schemas"]["Category"][];
+        };
+        /** @description A text, a number, a boolean, or a dictionary value, depending on the attribute type. */
+        AttributeValue: string | number | boolean | components["schemas"]["DictionaryValue"];
+        /** @description Values by attribute id. Always an array, even for single-value attributes. */
+        ProductValues: {
+            [key: string]: components["schemas"]["AttributeValue"][];
+        };
+        Product: {
+            /** Format: int64 */
+            id: number;
+            ean: string;
+            name: string;
+            /** Format: int64 */
+            categoryId: number;
+            status: components["schemas"]["Status"];
+            values: components["schemas"]["ProductValues"];
+            /**
+             * Format: int64
+             * @description For conflict detection. Send it back unchanged when saving.
+             */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProductWrite: {
+            ean: string;
+            name: string;
+            /** Format: int64 */
+            categoryId: number;
+            status: components["schemas"]["Status"];
+            values: components["schemas"]["ProductValues"];
+        };
+        ProductUpdate: components["schemas"]["ProductWrite"] & {
+            /** Format: int64 */
+            version: number;
         };
         ProductListItem: {
             /** Format: int64 */
@@ -176,7 +246,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description `VALIDATION_FAILED`: the body is malformed, e.g. a blank label. */
+        /** @description `VALIDATION_FAILED`: the body is malformed, e.g. a blank label, a blank name or a wrong EAN format. */
         BadRequest: {
             headers: {
                 [name: string]: unknown;
@@ -185,7 +255,31 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description Category or attribute not found */
+        /**
+         * @description `VERSION_CONFLICT`: the product was changed by someone else, the version is stale.
+         *     `EAN_TAKEN`: another product already has this EAN.
+         */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /**
+         * @description `REQUIRED_ATTRIBUTES_MISSING`: an ACTIVE product lacks required attributes (listed in `fieldErrors`).
+         *     `INVALID_VALUE`: a value does not fit the attribute type, or the attribute does not belong to the category.
+         */
+        Unprocessable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Category, attribute or product not found */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -368,6 +462,86 @@ export interface operations {
                     "application/json": components["schemas"]["ProductPage"];
                 };
             };
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductWrite"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdate"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
 }
