@@ -1,15 +1,16 @@
 import { Alert, Box, Button, Group, Pagination, Skeleton, Stack, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
-import { useListUrlState } from '../../hooks/useListUrlState.ts'
+import { useListUrlState } from '../../../hooks/useListUrlState.ts'
 import { ProductListFilters } from './ProductListFilters.tsx'
 import { ProductsTable } from './ProductsTable.tsx'
-import { useCategories } from './useCategories.ts'
-import { useProducts } from './useProducts.ts'
+import { useCategories } from '../hooks/useCategories.ts'
+import { useProducts } from '../hooks/useProducts.ts'
 
 export function ProductListPage() {
 	const { t } = useTranslation()
+	const { search } = useLocation()
 
 	const { state, update } = useListUrlState()
 	const { data, isPending, isError, isFetching, refetch } = useProducts(state)
@@ -21,7 +22,7 @@ export function ProductListPage() {
 		<Stack>
 			<Group justify="space-between">
 				<Title order={2}>{t('products.title')}</Title>
-				<Button component={Link} to="/products/new">
+				<Button component={Link} to="/products/new" state={{ from: search }}>
 					{t('products.add')}
 				</Button>
 			</Group>

@@ -1,8 +1,8 @@
 import { Anchor, Badge, Center, Group, Table, Text, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
-import type { components } from '../../api/schema'
+import type { components } from '../../../api/schema'
 import { IconChevronDown, IconChevronUp, IconSelector } from '@tabler/icons-react'
 
 type ProductListItem = components['schemas']['ProductListItem']
@@ -25,6 +25,8 @@ interface ThProps {
 
 export function ProductsTable({ items, pathOf, sort, onSortChange }: ProductsTableProps) {
 	const { t } = useTranslation()
+	// The product page brings the user back to the list as it is now (filters, sort, page).
+	const { search } = useLocation()
 
 	const [sortField, sortDirection] = sort.split(':')
 
@@ -85,7 +87,11 @@ export function ProductsTable({ items, pathOf, sort, onSortChange }: ProductsTab
 					{items.map((p) => (
 						<Table.Tr key={p.id}>
 							<Table.Td>
-								<Anchor component={Link} to={`/products/${p.id}`}>
+								<Anchor
+									component={Link}
+									to={`/products/${p.id}`}
+									state={{ from: search }}
+								>
 									{p.name}
 								</Anchor>
 							</Table.Td>

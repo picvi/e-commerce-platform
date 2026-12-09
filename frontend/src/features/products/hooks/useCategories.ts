@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { type Category, listCategories } from '../../api/categories.ts'
+import { type Category, listCategories } from '../../../api/categories.ts'
 
 /**
  * Loads the category tree once and gives helpers to work with it:

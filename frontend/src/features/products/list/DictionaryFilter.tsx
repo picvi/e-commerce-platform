@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { listAttributes, searchDictionary } from '../../api/attributes.ts'
-import type { ListUrlState } from '../../hooks/useListUrlState.ts'
+import { listAttributes, searchDictionary } from '../../../api/attributes.ts'
+import type { ListUrlState } from '../../../hooks/useListUrlState.ts'
 
 interface DictionaryFilterProps {
 	attributeId?: number

@@ -3,8 +3,8 @@ import { useDebouncedCallback } from '@mantine/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Category } from '../../api/categories.ts'
-import type { ListUrlState } from '../../hooks/useListUrlState.ts'
+import type { Category } from '../../../api/categories.ts'
+import type { ListUrlState } from '../../../hooks/useListUrlState.ts'
 import { CategoryFilter } from './CategoryFilter.tsx'
 import { DictionaryFilter } from './DictionaryFilter.tsx'
 
