@@ -138,6 +138,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bulk-operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a bulk operation
+         * @description Runs in the background. It only changes the values of one attribute and never the status of a product.
+         *     Every changed product gets a new `version` and `updatedAt`, so an open form gets a 409 when saved.
+         */
+        post: operations["startBulkOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bulk-operations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress and result of a bulk operation */
+        get: operations["getBulkOperation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bulk-operations/{id}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products that were skipped */
+        get: operations["listBulkOperationIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -164,6 +219,76 @@ export interface components {
             /** Format: int64 */
             id: number;
             label: string;
+        };
+        /** @description The filters of GET /products that a bulk operation can select by. */
+        ListFilter: {
+            q?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            status?: components["schemas"]["Status"];
+            /** Format: int64 */
+            attributeId?: number;
+            /** Format: int64 */
+            valueId?: number;
+        };
+        BulkOperationRequest: {
+            target: components["schemas"]["BulkTargetIds"] | components["schemas"]["BulkTargetFilter"];
+            /** Format: int64 */
+            attributeId: number;
+            /** @description An empty array clears the value. */
+            values: components["schemas"]["AttributeValue"][];
+        };
+        BulkTargetIds: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "IDS";
+            ids: number[];
+        };
+        BulkTargetFilter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "FILTER";
+            filter: components["schemas"]["ListFilter"];
+            /** @description Products left out of the operation. */
+            excludeIds?: number[];
+        };
+        /** @enum {string} */
+        IssueReason: "ATTRIBUTE_NOT_APPLICABLE" | "REQUIRED_ATTRIBUTE_MISSING" | "INVALID_VALUE" | "FAILED";
+        BulkOperationStatus: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            state: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            processed: number;
+            /** Format: int64 */
+            updated: number;
+            /** Format: int64 */
+            skipped: number;
+            /** @description Number of skipped products per reason. Reasons with no skipped products are left out. */
+            skippedByReason: {
+                [key: string]: number;
+            };
+        };
+        BulkOperationIssue: {
+            /** Format: int64 */
+            productId: number;
+            productName: string;
+            ean: string;
+            reason: components["schemas"]["IssueReason"];
+        };
+        BulkOperationIssuePage: {
+            items: components["schemas"]["BulkOperationIssue"][];
+            /** Format: int64 */
+            total: number;
+            page: number;
+            size: number;
         };
         ApiError: {
             /** @enum {string} */
@@ -441,6 +566,10 @@ export interface operations {
                 /** @description Only dictionary attributes. Used together with `valueId`; without `valueId` the filter is not applied. */
                 attributeId?: number;
                 valueId?: number;
+                /** @description Only products that were skipped in this bulk operation. */
+                bulkOperationId?: number;
+                /** @description Used together with `bulkOperationId`; narrows to one skip reason. */
+                issueReason?: components["schemas"]["IssueReason"];
                 /** @description Unknown values fall back to the default. */
                 sort?: "name:asc" | "name:desc" | "updatedAt:desc" | "updatedAt:asc";
                 /** @description Starts at 1 */
@@ -542,6 +671,83 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    startBulkOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkOperationRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted, poll the status */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        id: number;
+                    };
+                };
+            };
+        };
+    };
+    getBulkOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationStatus"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBulkOperationIssues: {
+        parameters: {
+            query?: {
+                reason?: components["schemas"]["IssueReason"];
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of skipped products */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationIssuePage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
         };
     };
 }

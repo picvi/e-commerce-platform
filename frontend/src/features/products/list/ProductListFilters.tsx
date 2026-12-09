@@ -1,4 +1,4 @@
-import { Button, Group, SegmentedControl, TextInput } from '@mantine/core'
+import { Alert, Button, Group, SegmentedControl, Stack, TextInput } from '@mantine/core'
 import { useDebouncedCallback } from '@mantine/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,58 +39,72 @@ export function ProductListFilters({
 	}, [state.q])
 
 	const hasFilters = state.q !== '' || state.status || state.categoryId || state.attributeId
+	const clearSkipped = () => onChange({ bulkOperationId: undefined, issueReason: undefined })
 
 	return (
-		<Group align="flex-end" wrap="wrap">
-			<TextInput
-				label={t('products.filters.search')}
-				value={search}
-				onChange={(event) => {
-					setSearch(event.currentTarget.value)
-					sendSearch(event.currentTarget.value)
-				}}
-				style={{ flex: 1, minWidth: 240 }}
-			/>
-			<CategoryFilter
-				roots={categoryRoots}
-				chain={categoryChain}
-				onChange={(categoryId) => onChange({ categoryId })}
-			/>
-			<DictionaryFilter
-				attributeId={state.attributeId}
-				valueId={state.valueId}
-				onChange={onChange}
-			/>
-			<SegmentedControl
-				value={state.status ?? 'ALL'}
-				onChange={(value) =>
-					onChange({
-						status: value === 'ALL' ? undefined : (value as ListUrlState['status']),
-					})
-				}
-				data={[
-					{ value: 'ALL', label: t('products.status.ALL') },
-					{ value: 'ACTIVE', label: t('products.status.ACTIVE') },
-					{ value: 'DRAFT', label: t('products.status.DRAFT') },
-				]}
-			/>
-			{hasFilters && (
-				<Button
-					variant="subtle"
-					onClick={() => {
-						sendSearch.cancel()
-						onChange({
-							q: '',
-							status: undefined,
-							categoryId: undefined,
-							attributeId: undefined,
-							valueId: undefined,
-						})
-					}}
+		<Stack>
+			{state.bulkOperationId && (
+				<Alert
+					color="yellow"
+					withCloseButton
+					closeButtonLabel={t('products.bulk.clearSkipped')}
+					onClose={clearSkipped}
 				>
-					{t('products.filters.reset')}
-				</Button>
+					{t('products.bulk.skippedFilter', { id: state.bulkOperationId })}
+					{state.issueReason && `: ${t(`products.bulk.reason.${state.issueReason}`)}`}
+				</Alert>
 			)}
-		</Group>
+			<Group align="flex-end" wrap="wrap">
+				<TextInput
+					label={t('products.filters.search')}
+					value={search}
+					onChange={(event) => {
+						setSearch(event.currentTarget.value)
+						sendSearch(event.currentTarget.value)
+					}}
+					style={{ flex: 1, minWidth: 240 }}
+				/>
+				<CategoryFilter
+					roots={categoryRoots}
+					chain={categoryChain}
+					onChange={(categoryId) => onChange({ categoryId })}
+				/>
+				<DictionaryFilter
+					attributeId={state.attributeId}
+					valueId={state.valueId}
+					onChange={onChange}
+				/>
+				<SegmentedControl
+					value={state.status ?? 'ALL'}
+					onChange={(value) =>
+						onChange({
+							status: value === 'ALL' ? undefined : (value as ListUrlState['status']),
+						})
+					}
+					data={[
+						{ value: 'ALL', label: t('products.status.ALL') },
+						{ value: 'ACTIVE', label: t('products.status.ACTIVE') },
+						{ value: 'DRAFT', label: t('products.status.DRAFT') },
+					]}
+				/>
+				{hasFilters && (
+					<Button
+						variant="subtle"
+						onClick={() => {
+							sendSearch.cancel()
+							onChange({
+								q: '',
+								status: undefined,
+								categoryId: undefined,
+								attributeId: undefined,
+								valueId: undefined,
+							})
+						}}
+					>
+						{t('products.filters.reset')}
+					</Button>
+				)}
+			</Group>
+		</Stack>
 	)
 }

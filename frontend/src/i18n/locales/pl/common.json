@@ -32,6 +32,38 @@
 			"valueNothing": "Nie znaleziono wartości",
 			"reset": "Wyczyść filtry"
 		},
+		"bulk": {
+			"selectAll": "Zaznacz wszystkie produkty pasujące do filtrów",
+			"selectProduct": "Zaznacz produkt {{name}}",
+			"selected": "Zaznaczono: {{count}}",
+			"clear": "Wyczyść zaznaczenie",
+			"edit": "Zmień atrybut",
+			"title": "Zmień atrybut dla produktów: {{count}}",
+			"attribute": "Atrybut",
+			"clearValue": "Wyczyść wartość",
+			"skipHint": "Produkty bez tego atrybutu zostaną pominięte. Status się nie zmieni.",
+			"submit": "Zmień produkty: {{count}}",
+			"startFailed": "Nie udało się uruchomić operacji",
+			"state": {
+				"QUEUED": "W kolejce",
+				"RUNNING": "W toku",
+				"DONE": "Zakończono",
+				"FAILED": "Operacja nie powiodła się"
+			},
+			"result": "Zmieniono: {{updated}}, pominięto: {{skipped}}",
+			"reason": {
+				"ATTRIBUTE_NOT_APPLICABLE": "Kategoria produktu nie ma tego atrybutu",
+				"REQUIRED_ATTRIBUTE_MISSING": "Atrybut jest wymagany w aktywnym produkcie",
+				"INVALID_VALUE": "Nieprawidłowa wartość",
+				"FAILED": "Nieoczekiwany błąd"
+			},
+			"banner": "Zmiana atrybutu nr {{id}}",
+			"showSkipped": "Pokaż pominięte",
+			"skippedFilter": "Produkty pominięte w operacji nr {{id}}",
+			"clearSkipped": "Pokaż wszystkie produkty",
+			"dismiss": "Zamknij",
+			"expired": "Wyniki tej operacji wygasły"
+		},
 		"total": "Liczba produktów: {{total}}",
 		"empty": "Brak produktów",
 		"emptyHint": "Zmień lub wyczyść filtry.",

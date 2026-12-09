@@ -1,8 +1,15 @@
 import { Alert, Box, Button, Group, Pagination, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 
+import type { BulkTarget } from '../../../api/bulk.ts'
 import { useListUrlState } from '../../../hooks/useListUrlState.ts'
+import { BulkEditModal } from '../bulk/BulkEditModal.tsx'
+import { BulkOperationBanner } from '../bulk/BulkOperationBanner.tsx'
+import { useBulkOperations } from '../bulk/useBulkOperations.ts'
+import { useRowSelection } from '../bulk/useRowSelection.ts'
+import { BulkSelectionBar } from '../bulk/BulkSelectionBar.tsx'
 import { ProductListFilters } from './ProductListFilters.tsx'
 import { ProductsTable } from './ProductsTable.tsx'
 import { useCategories } from '../hooks/useCategories.ts'
@@ -15,6 +22,30 @@ export function ProductListPage() {
 	const { state, update } = useListUrlState()
 	const { data, isPending, isError, isFetching, refetch } = useProducts(state)
 	const { roots, chainOf, pathOf } = useCategories()
+
+	const [editing, setEditing] = useState(false)
+	const operations = useBulkOperations()
+
+	const bulkFilter = {
+		q: state.q || undefined,
+		categoryId: state.categoryId,
+		status: state.status,
+		attributeId: state.attributeId,
+		valueId: state.valueId,
+	}
+	const selection = useRowSelection(
+		JSON.stringify([bulkFilter, state.bulkOperationId, state.issueReason]),
+		data?.total ?? 0,
+	)
+
+	const attributesCategoryId =
+		!selection.allMatching && selection.pickedCategoryIds.size === 1
+			? [...selection.pickedCategoryIds][0]
+			: state.categoryId
+
+	const target: BulkTarget = selection.allMatching
+		? { mode: 'FILTER', filter: bulkFilter, excludeIds: selection.excludedIds }
+		: { mode: 'IDS', ids: selection.pickedIds }
 
 	const totalPages = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1
 
@@ -33,6 +64,22 @@ export function ProductListPage() {
 				categoryRoots={roots}
 				categoryChain={chainOf(state.categoryId)}
 			/>
+
+			{operations.ids.map((id) => (
+				<BulkOperationBanner
+					key={id}
+					operationId={id}
+					onClose={() => operations.remove(id)}
+				/>
+			))}
+
+			{selection.hasSelection && (
+				<BulkSelectionBar
+					count={selection.count}
+					onClear={selection.clear}
+					onEdit={() => setEditing(true)}
+				/>
+			)}
 
 			{isError && (
 				<Alert color="red" title={t('products.error')}>
@@ -68,6 +115,12 @@ export function ProductListPage() {
 							pathOf={pathOf}
 							sort={state.sort}
 							onSortChange={(sort) => update({ sort })}
+							isSelected={selection.isSelected}
+							allChecked={selection.allChecked}
+							indeterminate={selection.indeterminate}
+							onToggle={selection.toggle}
+							onToggleAll={selection.toggleAll}
+							selectAllDisabled={state.bulkOperationId != null}
 						/>
 					</Box>
 					<Group justify="space-between">
@@ -81,6 +134,20 @@ export function ProductListPage() {
 						/>
 					</Group>
 				</>
+			)}
+
+			{editing && (
+				<BulkEditModal
+					target={target}
+					count={selection.count}
+					categoryId={attributesCategoryId}
+					onClose={() => setEditing(false)}
+					onStarted={(id) => {
+						setEditing(false)
+						operations.add(id)
+						selection.clear()
+					}}
+				/>
 			)}
 		</Stack>
 	)

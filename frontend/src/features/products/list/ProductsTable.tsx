@@ -1,4 +1,4 @@
-import { Anchor, Badge, Center, Group, Table, Text, UnstyledButton } from '@mantine/core'
+import { Anchor, Badge, Center, Checkbox, Group, Table, Text, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -14,6 +14,12 @@ interface ProductsTableProps {
 	pathOf: (categoryId: number) => string
 	sort: string
 	onSortChange: (sort: string) => void
+	isSelected: (id: number) => boolean
+	allChecked: boolean
+	indeterminate: boolean
+	onToggle: (item: ProductListItem) => void
+	onToggleAll: () => void
+	selectAllDisabled?: boolean
 }
 
 interface ThProps {
@@ -23,7 +29,18 @@ interface ThProps {
 	onSort: () => void
 }
 
-export function ProductsTable({ items, pathOf, sort, onSortChange }: ProductsTableProps) {
+export function ProductsTable({
+	items,
+	pathOf,
+	sort,
+	onSortChange,
+	isSelected,
+	allChecked,
+	indeterminate,
+	onToggle,
+	onToggleAll,
+	selectAllDisabled,
+}: ProductsTableProps) {
 	const { t } = useTranslation()
 	// The product page brings the user back to the list as it is now (filters, sort, page).
 	const { search } = useLocation()
@@ -75,6 +92,15 @@ export function ProductsTable({ items, pathOf, sort, onSortChange }: ProductsTab
 			<Table stickyHeader highlightOnHover verticalSpacing="xs">
 				<Table.Thead>
 					<Table.Tr>
+						<Table.Th w={40}>
+							<Checkbox
+								aria-label={t('products.bulk.selectAll')}
+								checked={allChecked}
+								indeterminate={indeterminate && !allChecked}
+								onChange={onToggleAll}
+								disabled={selectAllDisabled}
+							/>
+						</Table.Th>
 						{sortableTh('name', t('products.columns.name'))}
 						<Table.Th>{t('products.columns.ean')}</Table.Th>
 						<Table.Th>{t('products.columns.category')}</Table.Th>
@@ -85,7 +111,17 @@ export function ProductsTable({ items, pathOf, sort, onSortChange }: ProductsTab
 				</Table.Thead>
 				<Table.Tbody>
 					{items.map((p) => (
-						<Table.Tr key={p.id}>
+						<Table.Tr
+							key={p.id}
+							bg={isSelected(p.id) ? 'var(--mantine-color-blue-light)' : undefined}
+						>
+							<Table.Td>
+								<Checkbox
+									aria-label={t('products.bulk.selectProduct', { name: p.name })}
+									checked={isSelected(p.id)}
+									onChange={() => onToggle(p)}
+								/>
+							</Table.Td>
 							<Table.Td>
 								<Anchor
 									component={Link}

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import type { components } from '../api/schema'
 
 type Status = components['schemas']['Status']
+type IssueReason = components['schemas']['IssueReason']
 
 export interface ListUrlState {
 	page: number
@@ -14,11 +15,22 @@ export interface ListUrlState {
 	categoryId?: number
 	attributeId?: number
 	valueId?: number
+	bulkOperationId?: number
+	issueReason?: IssueReason
 }
 
 const numberParam = (value: string | null) => (value ? Number(value) || undefined : undefined)
 const statusParam = (value: string | null): Status | undefined =>
 	value === 'DRAFT' || value === 'ACTIVE' ? value : undefined
+
+const REASONS = [
+	'ATTRIBUTE_NOT_APPLICABLE',
+	'REQUIRED_ATTRIBUTE_MISSING',
+	'INVALID_VALUE',
+	'FAILED',
+]
+const reasonParam = (value: string | null) =>
+	REASONS.includes(value ?? '') ? (value as IssueReason) : undefined
 
 const DEFAULTS: ListUrlState = { page: 1, size: 20, sort: 'name:asc', q: '' }
 
@@ -35,6 +47,8 @@ export function useListUrlState() {
 		categoryId: numberParam(params.get('categoryId')),
 		attributeId: numberParam(params.get('attributeId')),
 		valueId: numberParam(params.get('valueId')),
+		bulkOperationId: numberParam(params.get('bulkOperationId')),
+		issueReason: reasonParam(params.get('issueReason')),
 	}
 
 	const update = useCallback(
