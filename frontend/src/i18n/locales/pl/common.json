@@ -36,6 +36,45 @@
 		"empty": "Brak produktów",
 		"emptyHint": "Zmień lub wyczyść filtry.",
 		"error": "Nie udało się pobrać produktów",
-		"retry": "Spróbuj ponownie"
+		"retry": "Spróbuj ponownie",
+		"form": {
+			"name": "Nazwa",
+			"ean": "EAN",
+			"category": "Kategoria",
+			"status": "Status",
+			"requiredHint": "Aktywny produkt musi mieć wypełnione wszystkie atrybuty oznaczone gwiazdką.",
+			"attributes": "Atrybuty",
+			"pickCategory": "Wybierz kategorię, aby zobaczyć jej atrybuty.",
+			"noAttributes": "Ta kategoria nie ma atrybutów.",
+			"confirmTitle": "Usunąć niewspierane atrybuty?",
+			"confirmText": "Wybrana kategoria nie obsługuje tych atrybutów. Ich wartości zostaną usunięte:",
+			"confirmChange": "Zmień kategorię",
+			"attributesLoadFailed": "Nie udało się pobrać atrybutów kategorii",
+			"save": "Zapisz",
+			"cancel": "Anuluj",
+			"back": "Wróć do listy",
+			"saved": "Produkt zapisany",
+			"created": "Produkt dodany",
+			"saveFailed": "Nie udało się zapisać produktu",
+			"notFound": "Nie znaleziono produktu",
+			"loadFailed": "Nie udało się wczytać produktu",
+			"conflictTitle": "Produkt został w międzyczasie zmieniony przez kogoś innego",
+			"conflictText": "Wczytaj go ponownie, aby zobaczyć aktualną wersję. Twoje niezapisane zmiany zostaną utracone.",
+			"conflictReload": "Wczytaj ponownie",
+			"yes": "Tak",
+			"no": "Nie",
+			"dictionaryPlaceholder": "Zacznij pisać, aby szukać",
+			"dictionaryAdd": "Dodaj „{{value}}”",
+			"dictionarySearching": "Szukam…",
+			"dictionaryNothing": "Nie znaleziono wartości",
+			"dictionaryAddFailed": "Nie udało się dodać wartości",
+			"errors": {
+				"nameRequired": "Podaj nazwę",
+				"eanFormat": "EAN musi mieć 8 lub 13 cyfr",
+				"categoryRequired": "Wybierz kategorię",
+				"required": "To pole jest wymagane dla aktywnego produktu",
+				"eanTaken": "Inny produkt ma już ten EAN"
+			}
+		}
 	}
 }
