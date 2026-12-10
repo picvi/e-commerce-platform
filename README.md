@@ -93,9 +93,13 @@ Errors have a `code` and a `message`. Validation errors per attribute carry the 
 
 - Target volume: 200k products, about 500 categories, about 300 attributes.
 - The category filter includes subcategories (a recursive query over the tree).
-- Search on product names and dictionary labels uses `pg_trgm` GIN indexes, so "contains" does not scan the table.
+- Search on product names and dictionary labels has `pg_trgm` GIN indexes for "contains" matching.
 - Indexes also cover the category filter, name and update-time sorting, and "all products with dictionary value X".
 - Dictionary values are loaded by search with a limit (one dictionary has 50k values in the sample data), never all at once.
+- Measured with `EXPLAIN (ANALYZE, BUFFERS)` on the 200k sample data (local Postgres, first run with a cold cache):
+  - search `Leather` + status `ACTIVE`, first 20 rows: 42 ms (index on name and id, rows filtered on the way)
+  - count of one category with 136 subcategories (about 55k products): 18 ms (index-only scan on `category_id`)
+  - filter by one dictionary value (about 1.4k products), first 20 rows: 41 ms (bitmap index scan on `product_value_dictionary`)
 - The list is paged with `limit/offset`. Deep pages get slower; for a back-office list this is acceptable (see Simplifications).
 
 ## Bulk operations
@@ -132,9 +136,11 @@ cd backend && ./mvnw test      # needs Docker (Testcontainers starts Postgres)
 cd frontend && npm test        # Vitest
 ```
 
-- Backend: integration tests of bulk operations on a real database (set a value, skip products where the attribute does not apply, do not clear a required value of an active product, filter with unticked ids, reject an invalid value).
+- Backend: integration tests against a real PostgreSQL (Testcontainers), not mocks, because the rules depend on SQL (constraints, locking, recursive queries).
+  - Products (`ProductServiceTests`): create with inherited attribute values, duplicate EAN, active product without required attributes (a draft is allowed), a value of an attribute the category does not have, version conflict on update, and the values dropped when the category changes.
+  - Bulk operations (`BulkOperationTests`): set a value and skip products where the attribute does not apply, do not clear a required value of an active product, filter with unticked ids, reject an invalid value.
 - Frontend: the product form rules, the edit flow (category change with confirmation, dictionary value, save, EAN taken, version conflict), and the list.
-- I kept UI tests to the flows where a regression would be expensive, not one test per component.
+- I kept the tests to the rules where a regression would be expensive, not one test per class. Not covered: the HTTP layer (controllers and error mapping), the list query with all its filter combinations, and the sample data loader.
 
 ## Assumptions
 
